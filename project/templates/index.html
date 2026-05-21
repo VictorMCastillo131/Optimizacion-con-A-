@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A* Asignación de Ruedas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, sans-serif;
+            background: #020617;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 680px;
+            margin: 2rem auto;
+            padding: 1.5rem;
+            background: #111827;
+            border-radius: 20px;
+            box-shadow: 0 24px 80px rgba(15, 23, 42, 0.55);
+            border: 1px solid rgba(148, 163, 184, 0.15);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1.75rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: #f8fafc;
+        }
+
+        .subtitle {
+            color: #cbd5e1;
+            line-height: 1.7;
+        }
+
+        .card {
+            padding: 1.5rem;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 18px;
+            background: #0f172a;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.75rem;
+        }
+
+        .button {
+            width: 100%;
+            max-width: 240px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0.95rem 1rem;
+            background: #38bdf8;
+            color: #0f172a;
+            border: none;
+            border-radius: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .button:hover {
+            background: #0ea5e9;
+            transform: translateY(-1px);
+        }
+
+        .loading-state,
+        .error-message,
+        .results-section,
+        .solution-list {
+            margin-top: 1.25rem;
+        }
+
+        .loading-state {
+            text-align: center;
+            color: #cbd5e1;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border: 4px solid rgba(56, 189, 248, 0.2);
+            border-top-color: #38bdf8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        .error-message {
+            padding: 1rem;
+            border-radius: 14px;
+            background: rgba(248, 113, 113, 0.12);
+            color: #fee2e2;
+            border: 1px solid rgba(248, 113, 113, 0.3);
+        }
+
+        .results-section {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .result-card {
+            padding: 1rem;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 16px;
+            background: #0f172a;
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.04em;
+        }
+
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .solution-list {
+            padding: 1rem;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            border-radius: 16px;
+            background: #0f172a;
+        }
+
+        .solution-list-title {
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+            color: #f8fafc;
+        }
+
+        .solution-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.85rem 0.9rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .solution-item:last-child {
+            border-bottom: none;
+        }
+
+        .solution-company,
+        .solution-price {
+            font-weight: 600;
+        }
+
+        .solution-company {
+            color: #e2e8f0;
+        }
+
+        .solution-price {
+            color: #38bdf8;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                margin: 1rem;
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 1.75rem;
+            }
+
+            .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo"> Optimizacion con A*</div>
+            <h1>Asignación Óptima de Ruedas</h1>
+            <p class="subtitle">Encuentra las mejores empresas y tipos de ruedas minimizando costos</p>
+        </header>
+
+        <div class="card">
+            <div class="card-title">Resolver problema</div>
+            <p class="subtitle"></p>
+            <button class="button" onclick="solveProblem()">Resolver problema</button>
+        </div>
+
+        <div id="loadingContainer" style="display: none;">
+            <div class="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Resolviendo el problema...</p>
+            </div>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div id="resultsContainer" style="display: none;">
+            <div class="results-section" id="resultsStats"></div>
+            <div class="solution-list" id="solutionsList"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        async function solveProblem() {
+            showLoading(true);
+            clearError();
+
+            try {
+                const response = await fetch(`${API_BASE}/solve/`);
+                if (!response.ok) throw new Error('Error en la solicitud');
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    displayResults(data);
+                    showLoading(false);
+                } else {
+                    showError('No se pudo encontrar una solución');
+                    showLoading(false);
+                }
+            } catch (error) {
+                showError('Error al conectar con el servidor: ' + error.message);
+                showLoading(false);
+            }
+        }
+
+        function displayResults(data) {
+            const { soluciones, costo_total, empresas } = data;
+
+            const statsHTML = `
+                <div class="result-card">
+                    <div class="result-label">Costo total</div>
+                    <div class="result-value">$${costo_total}</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Empresas utilizadas</div>
+                    <div class="result-value">${empresas.length}</div>
+                </div>
+                <div class="result-card">
+                    <div class="result-label">Tipos de ruedas</div>
+                    <div class="result-value">${soluciones.length}</div>
+                </div>
+            `;
+            document.getElementById('resultsStats').innerHTML = statsHTML;
+
+            const solutionHTML = `
+                <div class="solution-list-title">Solución óptima</div>
+                ${soluciones.map(sol => `
+                    <div class="solution-item">
+                        <div class="solution-company">${sol.empresa} - Tipo ${sol.tipo}</div>
+                        <div class="solution-price">$${sol.costo}</div>
+                    </div>
+                `).join('')}
+            `;
+            document.getElementById('solutionsList').innerHTML = solutionHTML;
+            document.getElementById('resultsContainer').style.display = 'block';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingContainer').style.display = show ? 'block' : 'none';
+        }
+
+        function showError(message) {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `<div class="error-message">❌ ${message}</div>`;
+            errorContainer.style.display = 'block';
+        }
+
+        function clearError() {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = '';
+            errorContainer.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
